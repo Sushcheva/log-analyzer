@@ -1,0 +1,87 @@
+{
+    "files" : [
+        "access.log"
+    ],
+    "totalRequestsCount" : 8,
+    "responseSizeInBytes" : {
+        "average" : 673.5,
+        "max" : 2048.0,
+        "p95" : 2048.0
+    },
+    "resources" : [
+        {
+            "resource" : "/downloads/product_1",
+            "totalRequestsCount" : 2
+        },
+        {
+            "resource" : "/api/error",
+            "totalRequestsCount" : 1
+        },
+        {
+            "resource" : "/api/users",
+            "totalRequestsCount" : 1
+        },
+        {
+            "resource" : "/about",
+            "totalRequestsCount" : 1
+        },
+        {
+            "resource" : "/stats",
+            "totalRequestsCount" : 1
+        },
+        {
+            "resource" : "/nonexistent",
+            "totalRequestsCount" : 1
+        },
+        {
+            "resource" : "/contact",
+            "totalRequestsCount" : 1
+        }
+    ],
+    "responseCodes" : [
+        {
+            "code" : 200,
+            "totalResponsesCount" : 3
+        },
+        {
+            "code" : 304,
+            "totalResponsesCount" : 2
+        },
+        {
+            "code" : 500,
+            "totalResponsesCount" : 1
+        },
+        {
+            "code" : 404,
+            "totalResponsesCount" : 1
+        },
+        {
+            "code" : 201,
+            "totalResponsesCount" : 1
+        }
+    ],
+    "requestsPerDate" : [
+        {
+            "date" : "2015-05-17",
+            "weekday" : "Sunday",
+            "totalRequestsCount" : 3,
+            "totalRequestsPercentage" : 37.5
+        },
+        {
+            "date" : "2015-05-18",
+            "weekday" : "Monday",
+            "totalRequestsCount" : 3,
+            "totalRequestsPercentage" : 37.5
+        },
+        {
+            "date" : "2015-05-19",
+            "weekday" : "Tuesday",
+            "totalRequestsCount" : 2,
+            "totalRequestsPercentage" : 25.0
+        }
+    ],
+    "uniqueProtocols" : [
+        "HTTP/1.1",
+        "HTTP/2.0"
+    ]
+}

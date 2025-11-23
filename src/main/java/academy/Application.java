@@ -1,80 +1,145 @@
 package academy;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
+import academy.cli.AnalyzerConfig;
+import academy.cli.OutputFormat;
+import academy.core.LogAnalyzerService;
+import academy.core.LogFileProcessor;
+import academy.output.*;
+import academy.stats.PercentileCalculator;
+import academy.stats.StatisticsCollector;
+import academy.util.DateUtils;
+import academy.util.LoggerWrapper;
+import academy.util.PathValidator;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 
-@Command(name = "Application Example", version = "Example 1.0", mixinStandardHelpOptions = true)
+@Command(
+        name = "log-analyzer",
+        version = "1.0",
+        description = "NGINX log analyzer tool",
+        mixinStandardHelpOptions = true)
 public class Application implements Runnable {
+    private static final LoggerWrapper logger = LoggerWrapper.getLogger(Application.class);
 
-    private static final String UNDEFINED_PARAMETER = "undefined";
+    @Option(
+            names = {"--path", "-p"},
+            description =
+                    "Path to one or more NGINX log files (local or remote). Multiple paths can be separated by commas.",
+            required = true)
+    private String pathArg;
+
+    @Option(
+            names = {"--format", "-f"},
+            description = "Output format: json, markdown, adoc",
+            required = true)
+    private String format;
+
+    @Option(
+            names = {"--output", "-o"},
+            description = "Output file path",
+            required = true)
+    private String outputPath;
+
+    @Option(names = "--from", description = "Start date in ISO8601 format")
+    private String fromDate;
+
+    @Option(names = "--to", description = "End date in ISO8601 format")
+    private String toDate;
 
     public static void main(String[] args) {
-        // Логирование входных параметров для проверки работоспособности black-box тестов
-        debugArgs(Arrays.asList(args));
-
-        // Запуск программы
         int exitCode = new CommandLine(new Application()).execute(args);
         System.exit(exitCode);
     }
 
     @Override
     public void run() {
-        // реализуйте логику по парсингу лог-файлов :)
+        try {
+            List<String> filePaths = PathValidator.parseFilePaths(pathArg);
+
+            OutputFormat outputFormat = OutputFormat.fromString(format);
+
+            PathValidator.validateInputFiles(filePaths);
+            PathValidator.validateOutputPath(outputPath, outputFormat);
+
+            validateDates();
+
+            AnalyzerConfig config = createConfig(filePaths, outputFormat);
+
+            LogAnalyzerService analyzer = createLogAnalyzerService();
+            analyzer.analyze(config);
+
+            logger.info("Analysis completed successfully. Report: {}", outputPath);
+
+        } catch (IllegalArgumentException e) {
+            logger.error("Invalid arguments: {}", e.getMessage());
+            throw new CommandLine.ParameterException(new CommandLine(this), e.getMessage());
+        } catch (Exception e) {
+            logger.error("Unexpected error during analysis", e);
+            throw new CommandLine.ExecutionException(new CommandLine(this), "Analysis failed: " + e.getMessage(), e);
+        }
     }
 
-    // Note: нужно только для отладки, удалить в случае ненадобности
-    @Deprecated(forRemoval = true)
-    private static void debugArgs(List<String> args) {
-        var argsPerParam = getArgumentsPerParameter(args);
-        System.out.printf("Входные параметры программы: %s%n", argsPerParam);
-
-        logPaths("Пути к лог-файлам", argsPerParam, "p", "path");
-        logPaths("Пути к отчетам", argsPerParam, "o", "output");
-    }
-
-    private static Map<String, List<String>> getArgumentsPerParameter(List<String> args) {
-        var argsPerParameter = new HashMap<String, List<String>>();
-        argsPerParameter.put(UNDEFINED_PARAMETER, new ArrayList<>());
-
-        var queue = new ArrayDeque<>(args);
-        String currentParameter = null;
-        while (!queue.isEmpty()) {
-            var element = queue.removeFirst();
-            if (element.startsWith("-")) {
-                currentParameter = element.startsWith("--") ? element.substring(2) : element.substring(1);
-                argsPerParameter.putIfAbsent(currentParameter, new ArrayList<>());
-            } else {
-                argsPerParameter
-                        .get(Optional.ofNullable(currentParameter).orElse(UNDEFINED_PARAMETER))
-                        .add(element);
+    private void validateDates() {
+        if (fromDate != null) {
+            String from = fromDate.trim();
+            if (from.isEmpty() || "null".equalsIgnoreCase(from)) {
+                throw new IllegalArgumentException("--from cannot be empty or 'null'");
+            }
+            try {
+                DateUtils.parseIsoDate(from);
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException(
+                        "Invalid --from date format: '" + fromDate + "'. Expected ISO format: 2025-01-01T00:00:00");
             }
         }
 
-        return argsPerParameter;
+        if (toDate != null) {
+            String to = toDate.trim();
+            if (to.isEmpty() || "null".equalsIgnoreCase(to)) {
+                throw new IllegalArgumentException("--to cannot be empty or 'null'");
+            }
+            try {
+                DateUtils.parseIsoDate(to);
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException("Invalid --to date format: '" + toDate + "'. Expected ISO format");
+            }
+        }
+
+        if (fromDate != null && toDate != null) {
+            String f = fromDate.trim();
+            String t = toDate.trim();
+            if (!f.isEmpty() && !t.isEmpty() && !"null".equalsIgnoreCase(f) && !"null".equalsIgnoreCase(t)) {
+                LocalDateTime from = DateUtils.parseIsoDate(f);
+                LocalDateTime to = DateUtils.parseIsoDate(t);
+                if (from.isAfter(to)) {
+                    throw new IllegalArgumentException("--from date must be before or equal to --to date");
+                }
+            }
+        }
     }
 
-    private static void logPaths(String description, Map<String, List<String>> argsPerParam, String... params) {
-        var paths = new ArrayList<String>();
-        for (var param : params) {
-            paths.addAll(argsPerParam.getOrDefault(param, List.of()));
-        }
-        System.out.printf(
-                "%s: %s%n",
-                description,
-                paths.stream()
-                        .map(it -> it.contains("*")
-                                ? "glob: " + it
-                                : "path: %s, exists: %s".formatted(it, Files.exists(Path.of(it))))
-                        .collect(Collectors.joining(";")));
+    private AnalyzerConfig createConfig(List<String> filePaths, OutputFormat outputFormat) {
+        LocalDateTime from =
+                fromDate != null && !fromDate.trim().isEmpty() ? DateUtils.parseIsoDate(fromDate.trim()) : null;
+        LocalDateTime to = toDate != null && !toDate.trim().isEmpty() ? DateUtils.parseIsoDate(toDate.trim()) : null;
+
+        return new AnalyzerConfig(filePaths, outputFormat, outputPath, from, to);
+    }
+
+    private LogAnalyzerService createLogAnalyzerService() {
+        LogFileProcessor fileProcessor = new LogFileProcessor();
+        PercentileCalculator percentileCalculator = new PercentileCalculator();
+        StatisticsCollector statisticsCollector = new StatisticsCollector(percentileCalculator);
+
+        JsonFormatter jsonFormatter = new JsonFormatter();
+        MarkdownFormatter markdownFormatter = new MarkdownFormatter();
+        AdocFormatter adocFormatter = new AdocFormatter();
+        ReportFormatter reportFormatter = new ReportFormatter(jsonFormatter, markdownFormatter, adocFormatter);
+
+        return new LogAnalyzerService(fileProcessor, statisticsCollector, reportFormatter);
     }
 }

@@ -42,6 +42,10 @@
         <picocli.version>4.7.7</picocli.version>
         <picocli-codegen.version>4.7.7</picocli-codegen.version>
         <slf4j-api.version>2.0.17</slf4j-api.version>
+
+        <!-- T-Digest for percentile calculations -->
+        <tdigest.version>3.2</tdigest.version>
+
         <!-- Test libraries -->
         <assertj.version>4.0.0-M1</assertj.version>
         <awaitility.version>4.3.0</awaitility.version>
@@ -151,6 +155,13 @@
                 <version>${slf4j-api.version}</version>
             </dependency>
 
+            <!-- T-Digest for percentile calculations -->
+            <dependency>
+                <groupId>com.tdunning</groupId>
+                <artifactId>t-digest</artifactId>
+                <version>${tdigest.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
@@ -232,6 +243,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
         </dependency>
@@ -240,6 +255,7 @@
             <artifactId>spotbugs-annotations</artifactId>
             <scope>provided</scope>
         </dependency>
+
         <dependency>
             <groupId>org.jetbrains</groupId>
             <artifactId>annotations</artifactId>
@@ -295,6 +311,12 @@
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-layout-template-json</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- T-Digest for percentile calculations -->
+        <dependency>
+            <groupId>com.tdunning</groupId>
+            <artifactId>t-digest</artifactId>
         </dependency>
 
         <!-- Test libraries -->
@@ -628,6 +650,20 @@
                         <id>prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>academy.Application</mainClass>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
                         </goals>
                     </execution>
                 </executions>
