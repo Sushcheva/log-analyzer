@@ -75,7 +75,7 @@ public class ArgumentValidationTest {
     @ValueSource(strings = {"2025.01.01 10:30", "today", "2025-13-01", "2025-01-01T25:00:00", "yesterday"})
     @DisplayName("На вход переданы невалидные параметры --from / --to - {0}")
     void test4(String invalidDate) throws IOException {
-        Path logFile = Path.of("/app/testdata/access.log");
+        Path logFile = Path.of("src/test/resources/testdata/access.log");
 
         int exitCode = commandLine.execute(
                 "--path",
@@ -96,7 +96,7 @@ public class ArgumentValidationTest {
     @ValueSource(strings = {"txt", "html", "xml", "yaml", "csv", "toml"})
     @DisplayName("Результаты запрошены в неподдерживаемом формате {0}")
     void test5(String format) throws IOException {
-        Path logFile = Path.of("/app/testdata/access.log");
+        Path logFile = Path.of("src/test/resources/testdata/access.log");
 
         int exitCode = commandLine.execute(
                 "--path", logFile.toString(),
@@ -110,7 +110,7 @@ public class ArgumentValidationTest {
     @MethodSource("test6ArgumentsSource")
     @DisplayName("По пути в аргументе --output указан файл с некоректным расширением")
     void test6(String format, String output) throws IOException {
-        Path logFile = Path.of("/app/testdata/access.log");
+        Path logFile = Path.of("src/test/resources/testdata/access.log");
 
         int exitCode = commandLine.execute(
                 "--path", logFile.toString(),
@@ -123,7 +123,7 @@ public class ArgumentValidationTest {
     @Test
     @DisplayName("По пути в аргументе --output уже существует файл")
     void test7() throws IOException {
-        Path logFile = Path.of("/app/testdata/access.log");
+        Path logFile = Path.of("src/test/resources/testdata/access.log");
         Path outputFile = tempDir.resolve("exists.json");
         Files.writeString(outputFile, "already here");
 
@@ -139,7 +139,7 @@ public class ArgumentValidationTest {
     @ValueSource(strings = {"--path", "--output", "--format", "-p", "-o", "-f"})
     @DisplayName("На вход не передан обязательный параметр \"{0}\"")
     void test8(String missingParam) throws IOException {
-        Path logFile = Path.of("/app/testdata/access.log");
+        Path logFile = Path.of("src/test/resources/testdata/access.log");
         Path outputFile = tempDir.resolve("out.json");
 
         int exitCode;
@@ -158,7 +158,7 @@ public class ArgumentValidationTest {
     @ValueSource(strings = {"--input", "--filter", "--verbose", "--config", "--debug"})
     @DisplayName("На вход передан неподдерживаемый параметр \"{0}\"")
     void test9(String argument) throws IOException {
-        Path logFile = Path.of("/app/testdata/access.log");
+        Path logFile = Path.of("src/test/resources/testdata/access.log");
         Path outputFile = tempDir.resolve("out.json");
 
         int exitCode = commandLine.execute(
@@ -170,7 +170,7 @@ public class ArgumentValidationTest {
     @Test
     @DisplayName("Значение параметра --from больше, чем значение параметра --to")
     void test10() throws IOException {
-        Path logFile = Path.of("/app/testdata/access.log");
+        Path logFile = Path.of("src/test/resources/testdata/access.log");
         Path outputFile = tempDir.resolve("out.json");
 
         int exitCode = commandLine.execute(

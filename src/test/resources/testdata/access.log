@@ -1,0 +1,8 @@
+93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 0 "-" "Debian APT-HTTP/1.3"
+93.180.71.3 - - [17/May/2015:08:05:33 +0000] "GET /downloads/product_1 HTTP/1.1" 304 0 "-" "Debian APT-HTTP/1.3"
+127.0.0.1 - - [17/May/2015:09:15:45 +0000] "POST /api/users HTTP/1.1" 201 256 "http://example.com" "Mozilla/5.0"
+192.168.1.1 - - [18/May/2015:10:20:30 +0000] "GET /about HTTP/1.1" 200 1024 "-" "Chrome/90.0"
+10.0.0.1 - - [18/May/2015:11:25:15 +0000] "GET /contact HTTP/2.0" 200 512 "-" "Firefox/88.0"
+10.0.0.2 - - [18/May/2015:12:30:00 +0000] "GET /nonexistent HTTP/1.1" 404 123 "http://site.com" "Chrome/91.0"
+10.0.0.3 - - [19/May/2015:14:40:00 +0000] "POST /api/error HTTP/1.1" 500 78 "-" "Custom Client"
+10.0.0.4 - - [19/May/2015:15:45:00 +0000] "GET /stats HTTP/2.0" 200 2048 "-" "Safari/14.0"
