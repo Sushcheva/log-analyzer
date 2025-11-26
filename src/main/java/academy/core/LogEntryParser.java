@@ -9,9 +9,16 @@ import java.util.regex.Pattern;
 public class LogEntryParser {
     private static final LoggerWrapper logger = LoggerWrapper.getLogger(LogEntryParser.class);
 
+    private static final int GROUP_REMOTE_ADDR = 1;
+    private static final int GROUP_REMOTE_USER = 2;
+    private static final int GROUP_TIME_LOCAL = 3;
+    private static final int GROUP_REQUEST = 4;
+    private static final int GROUP_STATUS = 5;
+    private static final int GROUP_BODY_BYTES = 6;
+    private static final int GROUP_REFERER = 7;
+    private static final int GROUP_USER_AGENT = 8;
     private static final String NGINX_LOG_PATTERN =
-            "^(\\S+) - (\\S+) \\[(.+?)\\] \"(.+?)\" (\\d{3}) (\\d+) \"([^\"]*)\" \"([^\"]*)\"$";
-
+            "^(\\S+) - (\\S+) \\[([^]]+)\\] \"([^\"]*)\" (\\d{3}) (\\S+) \"([^\"]*)\" \"([^\"]*)\"$";
     private static final Pattern PATTERN = Pattern.compile(NGINX_LOG_PATTERN);
 
     public LogEntry parse(String logLine) {
@@ -28,41 +35,39 @@ public class LogEntryParser {
         try {
             return buildLogEntry(matcher);
         } catch (Exception e) {
-            logger.warn("Failed to parse log line: {} - {}", logLine, e.getMessage());
+            logger.warn("Failed to parse log line, skipping: {} - {}", logLine, e.getMessage());
             return null;
         }
     }
 
     private LogEntry buildLogEntry(Matcher matcher) {
-        String remoteAddr = matcher.group(1);
-        String remoteUser = "-".equals(matcher.group(2)) ? null : matcher.group(2);
-        LocalDateTime timeLocal = parseNginxTime(matcher.group(3));
-        String request = matcher.group(4);
-        int status = Integer.parseInt(matcher.group(5));
-        String bytesSentStr = matcher.group(6);
-        long bodyBytesSent;
-        if ("-".equals(bytesSentStr)) {
-            bodyBytesSent = 0L;
-        } else {
-            try {
-                bodyBytesSent = Long.parseLong(bytesSentStr);
-            } catch (NumberFormatException e) {
-                logger.warn("Invalid bodyBytesSent value: {}", bytesSentStr);
-                bodyBytesSent = 0L;
-            }
-        }
-        String httpReferer = "-".equals(matcher.group(7)) ? null : matcher.group(7);
-        String httpUserAgent = "-".equals(matcher.group(8)) ? null : matcher.group(8);
-
         return new LogEntry(
-                remoteAddr, remoteUser, timeLocal, request, status, bodyBytesSent, httpReferer, httpUserAgent);
+                matcher.group(GROUP_REMOTE_ADDR),
+                "-".equals(matcher.group(GROUP_REMOTE_USER)) ? null : matcher.group(GROUP_REMOTE_USER),
+                parseNginxTime(matcher.group(GROUP_TIME_LOCAL)),
+                matcher.group(GROUP_REQUEST),
+                Integer.parseInt(matcher.group(GROUP_STATUS)),
+                parseBodyBytesSent(matcher.group(GROUP_BODY_BYTES)),
+                "-".equals(matcher.group(GROUP_REFERER)) ? null : matcher.group(GROUP_REFERER),
+                "-".equals(matcher.group(GROUP_USER_AGENT)) ? null : matcher.group(GROUP_USER_AGENT));
+    }
+
+    private long parseBodyBytesSent(String bytesSentStr) {
+        if (bytesSentStr == null || bytesSentStr.isBlank()) {
+            return 0L;
+        }
+        String cleaned = bytesSentStr.trim(); // берём первое слово
+        if ("-".equals(cleaned)) {
+            return 0L;
+        }
+        try {
+            return Long.parseLong(cleaned);
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
     }
 
     private LocalDateTime parseNginxTime(String timeString) {
-        try {
-            return DateUtils.parseNginxDate(timeString);
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Invalid NGINX time format: " + timeString, e);
-        }
+        return DateUtils.parseNginxDate(timeString);
     }
 }

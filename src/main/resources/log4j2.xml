@@ -1,23 +1,21 @@
-<Configuration xmlns="https://logging.apache.org/xml/ns"
-               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-               xsi:schemaLocation="
-                   https://logging.apache.org/xml/ns
-                   https://logging.apache.org/xml/ns/log4j-config-2.xsd">
-
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
     <Appenders>
-        <File name="FILE_JSON" fileName="logs/${date:yyyy-MM-dd-HH-mm-ss}.log">
-            <JsonTemplateLayout eventTemplateUri="classpath:LogLayout.json"/>
-        </File>
+        <!-- Только консольное логирование -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{HH:mm:ss.SSS} %-5level - %msg%n"/>
+        </Console>
     </Appenders>
 
     <Loggers>
-        <Logger name="com.sun" level="WARN"/>
-        <Logger name="jdk.event.security" level="INFO"/>
-        <Logger name="sun.rmi" level="WARN"/>
-        <Logger name="sun.rmi.transport" level="WARN"/>
-
+        <!-- Корневой логгер - только в консоль -->
         <Root level="INFO">
-            <AppenderRef ref="FILE_JSON"/>
+            <AppenderRef ref="Console"/>
         </Root>
+
+        <!-- Наше приложение - можно поставить DEBUG для отладки -->
+        <Logger name="academy" level="INFO" additivity="false">
+            <AppenderRef ref="Console"/>
+        </Logger>
     </Loggers>
 </Configuration>

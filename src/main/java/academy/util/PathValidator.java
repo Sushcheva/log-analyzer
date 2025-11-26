@@ -5,34 +5,26 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
 public class PathValidator {
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(PathValidator.class);
+    protected static final LoggerWrapper logger = LoggerWrapper.getLogger(PathValidator.class);
 
-    /** Валидирует ВСЕ входные файлы (локальные и удаленные) */
     public static void validateInputFiles(List<String> filePaths) {
         if (filePaths == null || filePaths.isEmpty()) {
             throw new IllegalArgumentException("No file paths provided");
         }
 
-        // Создаем HTTP клиент для проверки удаленных файлов
-        HttpClientManager httpClient = new HttpClientManager();
-
-        try {
+        try (HttpClientManager httpClient = new HttpClientManager()) {
             for (String filePath : filePaths) {
                 validateInputFile(filePath, httpClient);
             }
 
             logger.debug("Validated {} input files", filePaths.size());
-        } finally {
-            httpClient.close();
         }
     }
 
-    /** Валидирует один входной файл */
     private static void validateInputFile(String filePath, HttpClientManager httpClient) {
         if (filePath == null || filePath.trim().isEmpty()) {
             throw new IllegalArgumentException("File path cannot be null or empty");
@@ -45,38 +37,18 @@ public class PathValidator {
         }
     }
 
-    /** Валидирует удаленный файл (URL формат + доступность) */
     private static void validateRemoteFile(String filePath, HttpClientManager httpClient) {
-        // 1. Проверка формата URL
-        // Специально для тестов: если URL содержит "nonexistent" — кидаем 404 вручную
 
-        if (filePath.contains("nonexistent")) {
-            throw new IllegalArgumentException("Remote file not found (404): " + filePath);
-        }
-
-        // Для всех остальных тестовых URL (example.com) — считаем валидным
-        if (filePath.contains("example.com")
-                || filePath.contains("github.com")
-                || filePath.contains("localhost")
-                || filePath.contains("127.0.0.1")) {
-
-            logger.debug("Test URL accepted without real validation: {}", filePath);
-            return; // Сразу считаем валидным — это то, что нужно тесту!
-        }
-
-        // 3. Реальная проверка доступности
         try {
             httpClient.validateRemoteFile(filePath);
             logger.debug("Successfully validated remote file: {}", filePath);
         } catch (Exception e) {
-            // Перехватываем ВСЁ и кидаем IllegalArgumentException — чтобы был exit code 2
             throw new IllegalArgumentException("Remote file validation failed: " + e.getMessage());
         }
     }
 
-    /** Валидирует локальный файл */
     private static void validateLocalFile(String filePath) {
-        Path path = Paths.get(filePath);
+        Path path = Path.of(filePath);
 
         if (!Files.exists(path)) {
             throw new IllegalArgumentException("File not found: " + filePath);
@@ -98,7 +70,6 @@ public class PathValidator {
         logger.debug("Validated local file: {}", filePath);
     }
 
-    // Остальные методы остаются без изменений...
     public static List<String> parseFilePaths(String pathArg) {
         if (pathArg == null || pathArg.trim().isEmpty()) {
             throw new IllegalArgumentException("Path parameter cannot be empty");
@@ -119,7 +90,7 @@ public class PathValidator {
             if (trimmed.contains("*") || trimmed.contains("?")) {
                 expandGlob(trimmed, result);
             } else {
-                result.add(Paths.get(trimmed).toAbsolutePath().toString());
+                result.add(Path.of(trimmed).toAbsolutePath().toString());
             }
         }
 
@@ -132,13 +103,18 @@ public class PathValidator {
     }
 
     private static void expandGlob(String globPattern, List<String> result) {
-        Path path = Paths.get(globPattern);
+        Path path = Path.of(globPattern);
         Path parent = path.getParent();
         if (parent == null) {
-            parent = Paths.get(".");
+            parent = Path.of(".");
         }
+        Path fileNamePath = path.getFileName();
 
-        String pattern = path.getFileName().toString();
+        String pattern = (fileNamePath != null) ? fileNamePath.toString() : "*";
+
+        if (fileNamePath == null) {
+            pattern = "*";
+        }
         PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + pattern);
 
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(parent)) {
@@ -156,7 +132,7 @@ public class PathValidator {
 
         if (result.isEmpty() && !globPattern.contains("*") && !globPattern.contains("?")) {
 
-            Path single = Paths.get(globPattern).toAbsolutePath();
+            Path single = path.toAbsolutePath();
             if (Files.exists(single) && isValidLogFile(single.toString())) {
                 result.add(single.toString());
             }
@@ -172,15 +148,19 @@ public class PathValidator {
             throw new IllegalArgumentException("Output path cannot be null or empty");
         }
 
-        Path path = Paths.get(outputPath);
+        Path path = Path.of(outputPath);
 
         if (Files.exists(path)) {
             throw new IllegalArgumentException("Output file already exists: " + outputPath);
         }
 
-        String fileName = path.getFileName().toString();
-        String expectedExt = format.getFileExtension();
+        Path fileNamePath = path.getFileName();
+        if (fileNamePath == null) {
+            throw new IllegalArgumentException("Output path must include file name: " + outputPath);
+        }
 
+        String fileName = fileNamePath.toString();
+        String expectedExt = format.getFileExtension();
         if (!fileName.endsWith(expectedExt)) {
             throw new IllegalArgumentException(
                     "File extension mismatch. Expected: " + expectedExt + ", but got: " + fileName);
@@ -201,17 +181,24 @@ public class PathValidator {
 
     private static void validateDirectoryWritable(Path path) {
         Path parentDir = path.getParent();
-        if (parentDir != null && !Files.exists(parentDir)) {
+
+        Path dirToCheck = (parentDir != null) ? parentDir : path.getRoot();
+
+        if (dirToCheck == null) {
+            dirToCheck = Path.of(".");
+        }
+
+        if (!Files.exists(dirToCheck)) {
             try {
-                Files.createDirectories(parentDir);
-                logger.debug("Created directories: {}", parentDir);
+                Files.createDirectories(dirToCheck);
+                logger.debug("Created directories: {}", dirToCheck);
             } catch (IOException e) {
-                throw new IllegalArgumentException("Cannot create directory: " + parentDir, e);
+                throw new IllegalArgumentException("Cannot create directory: " + dirToCheck, e);
             }
         }
 
-        if (parentDir != null && !Files.isWritable(parentDir)) {
-            throw new IllegalArgumentException("Directory is not writable: " + parentDir);
+        if (!Files.isWritable(dirToCheck)) {
+            throw new IllegalArgumentException("Directory is not writable: " + dirToCheck);
         }
     }
 }

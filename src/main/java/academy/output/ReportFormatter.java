@@ -7,7 +7,6 @@ import academy.util.LoggerWrapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 
 public class ReportFormatter {
 
@@ -26,12 +25,12 @@ public class ReportFormatter {
 
     public void formatAndSave(AnalysisResult result, AnalyzerConfig config) {
         try {
-            logger.info("Formatting analysis results as {}...", config.getOutputFormat());
+            logger.info("Formatting analysis results as {}...", config.outputFormat());
 
-            String formattedContent = formatContent(result, config.getOutputFormat());
-            saveToFile(formattedContent, config.getOutputPath());
+            String formattedContent = formatContent(result, config.outputFormat());
+            saveToFile(formattedContent, config.outputPath());
 
-            logger.debug("Successfully formatted and saved report to: {}", config.getOutputPath());
+            logger.debug("Successfully formatted and saved report to: {}", config.outputPath());
 
         } catch (Exception e) {
             logger.error("Failed to format and save report: {}", e.getMessage(), e);
@@ -40,28 +39,19 @@ public class ReportFormatter {
     }
 
     private String formatContent(AnalysisResult result, OutputFormat outputFormat) {
-        switch (outputFormat) {
-            case JSON:
-                return jsonFormatter.format(result);
-
-            case MARKDOWN:
-                return markdownFormatter.format(result);
-
-            case ADOC:
-                return adocFormatter.format(result);
-
-            default:
-                throw new IllegalArgumentException("Unsupported output format: " + outputFormat);
-        }
+        return switch (outputFormat) {
+            case JSON -> jsonFormatter.format(result);
+            case MARKDOWN -> markdownFormatter.format(result);
+            case ADOC -> adocFormatter.format(result);
+        };
     }
 
     void saveToFile(String content, String outputPath) throws IOException {
         try {
-            Path path = Paths.get(outputPath);
+            Path path = Path.of(outputPath);
 
             createDirectoriesIfNeeded(path);
 
-            Files.deleteIfExists(path);
             Files.writeString(path, content);
 
             logger.info("Report successfully saved to: {}", outputPath);

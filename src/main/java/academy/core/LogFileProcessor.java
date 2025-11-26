@@ -2,10 +2,10 @@ package academy.core;
 
 import academy.util.HttpClientManager;
 import academy.util.LoggerWrapper;
+import academy.util.ResourceManager;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -20,31 +20,22 @@ public class LogFileProcessor {
 
     public List<LogEntry> processFiles(List<String> filePaths) {
         List<LogEntry> allEntries = new ArrayList<>();
-        HttpClientManager httpClient = new HttpClientManager();
+        try (ResourceManager resources = new ResourceManager()) {
+            HttpClientManager httpClient = resources.register(new HttpClientManager());
 
-        try {
             for (String filePath : filePaths) {
                 try {
                     logger.info("Processing file: {}", filePath);
-
                     List<LogEntry> entries = processFile(filePath, httpClient);
                     allEntries.addAll(entries);
                     logger.info("Processed {} entries from {}", entries.size(), filePath);
-
-                } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException(
-                            "Failed to process file '" + filePath + "': " + e.getMessage(), e);
                 } catch (Exception e) {
                     logger.error("Failed to process file {}: {}", filePath, e.getMessage());
                     throw new RuntimeException("Failed to process file: " + filePath, e);
                 }
             }
-        } finally {
-            httpClient.close();
-        }
-
-        if (allEntries.isEmpty()) {
-            logger.warn("No valid log entries found in any of the provided files");
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to process files", e);
         }
 
         return allEntries;
@@ -59,7 +50,7 @@ public class LogFileProcessor {
     }
 
     private List<LogEntry> processLocalFile(String filePath) {
-        Path path = Paths.get(filePath);
+        Path path = Path.of(filePath);
         List<LogEntry> entries = new ArrayList<>();
 
         try (Stream<String> lines = Files.lines(path)) {

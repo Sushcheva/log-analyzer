@@ -10,32 +10,25 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 
 public class JsonFormatter implements Formatter {
 
     private static final LoggerWrapper logger = LoggerWrapper.getLogger(JsonFormatter.class);
-    private final ObjectMapper objectMapper;
+    private static final ObjectMapper OBJECT_MAPPER = createObjectMapper();
 
-    public JsonFormatter() {
-        this.objectMapper = createObjectMapper();
-    }
-
-    private ObjectMapper createObjectMapper() {
+    private static ObjectMapper createObjectMapper() {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
-
         mapper.enable(SerializationFeature.INDENT_OUTPUT);
-        mapper.setDefaultPrettyPrinter(new CustomPrettyPrinter());
-
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        mapper.setDefaultPrettyPrinter(new CustomPrettyPrinter());
         return mapper;
     }
 
     private static class CustomPrettyPrinter extends DefaultPrettyPrinter {
         public CustomPrettyPrinter() {
-            _objectIndenter = new DefaultIndenter("    ", "\n"); // 4 пробела
-            _arrayIndenter = new DefaultIndenter("    ", "\n"); // 4 пробела
+            _objectIndenter = new DefaultIndenter("    ", "\n");
+            _arrayIndenter = new DefaultIndenter("    ", "\n");
         }
 
         @Override
@@ -48,7 +41,7 @@ public class JsonFormatter implements Formatter {
     public String format(AnalysisResult result) {
         try {
             logger.debug("Formatting analysis result as JSON");
-            return objectMapper.writeValueAsString(result);
+            return OBJECT_MAPPER.writeValueAsString(result);
         } catch (Exception e) {
             logger.error("Failed to format result as JSON: {}", e.getMessage(), e);
             throw new RuntimeException("JSON formatting failed: " + e.getMessage(), e);
@@ -58,9 +51,12 @@ public class JsonFormatter implements Formatter {
     @Override
     public void save(String content, String outputPath) {
         try {
-            Path path = Paths.get(outputPath);
-            Files.createDirectories(path.getParent());
-            Files.deleteIfExists(path);
+            Path path = Path.of(outputPath);
+            Path parentDir = path.getParent();
+
+            if (parentDir != null) {
+                Files.createDirectories(parentDir);
+            }
             Files.writeString(path, content);
             logger.debug("JSON report saved to: {}", outputPath);
         } catch (IOException e) {

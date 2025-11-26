@@ -26,9 +26,9 @@ public class LogAnalyzerService {
 
     public void analyze(AnalyzerConfig config) {
         try {
-            logger.info("Processing {} files", config.getFilePaths().size());
+            logger.info("Processing {} files", config.filePaths().size());
 
-            List<LogEntry> logEntries = logFileProcessor.processFiles(config.getFilePaths());
+            List<LogEntry> logEntries = logFileProcessor.processFiles(config.filePaths());
 
             if (logEntries.isEmpty()) {
                 logger.warn("No valid log entries found in the provided files");
@@ -37,6 +37,7 @@ public class LogAnalyzerService {
             }
 
             AnalysisResult analysisResult = statisticsCollector.collectStatistics(logEntries, config);
+            logger.info("Total parsed: " + logEntries.size());
 
             reportFormatter.formatAndSave(analysisResult, config);
 

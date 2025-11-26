@@ -83,9 +83,7 @@ public class ApplicationTest {
         String actual = Files.readString(outputFile).trim();
         String expected = Files.readString(Path.of("src/test/resources/testdata/expected-report.ad"))
                 .trim();
-        String normalizedExpected = expected.replaceAll("\\s+", " ").trim();
-        String normalizedActual = actual.replaceAll("\\s+", " ").trim();
-        assertEquals(normalizedExpected, normalizedActual);
+        assertEquals(expected, actual);
     }
 
     @Test

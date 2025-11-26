@@ -17,12 +17,11 @@ public class StatsReportTest {
     @TempDir
     Path tempDir;
 
-    private Application app;
     private CommandLine commandLine;
 
     @BeforeEach
     void setUp() {
-        app = new Application();
+        Application app = new Application();
         commandLine = new CommandLine(app);
     }
 
@@ -64,9 +63,7 @@ public class StatsReportTest {
         String actual = Files.readString(outputFile).trim();
         String expected = Files.readString(Path.of("src/test/resources/testdata/expected-report.md"))
                 .trim();
-        String normalizedExpected = expected.replaceAll("\\s+", " ").trim();
-        String normalizedActual = actual.replaceAll("\\s+", " ").trim();
-        assertEquals(normalizedExpected, normalizedActual);
+        assertEquals(expected, actual);
     }
 
     @Test
@@ -86,14 +83,12 @@ public class StatsReportTest {
         String actual = Files.readString(outputFile).trim();
         String expected = Files.readString(Path.of("src/test/resources/testdata/expected-report.ad"))
                 .trim();
-        String normalizedExpected = expected.replaceAll("\\s+", " ").trim();
-        String normalizedActual = actual.replaceAll("\\s+", " ").trim();
-        assertEquals(normalizedExpected, normalizedActual);
+        assertEquals(expected, actual);
     }
 
     @Test
     @DisplayName("Сравнение всех форматов — с правильными расширениями")
-    void formatComparisonTest() throws IOException {
+    void formatComparisonTest() {
         Path logFile = Path.of("src/test/resources/testdata/access.log");
         Path jsonFile = tempDir.resolve("report.json");
         Path mdFile = tempDir.resolve("report.md");
@@ -117,7 +112,7 @@ public class StatsReportTest {
 
     @Test
     @DisplayName("Автоматическое добавление расширений — и проверка на несоответствие")
-    void fileExtensionValidationTest() throws IOException {
+    void fileExtensionValidationTest() {
         Path logFile = Path.of("src/test/resources/testdata/access.log");
 
         Path wrongJson = tempDir.resolve("report.md");

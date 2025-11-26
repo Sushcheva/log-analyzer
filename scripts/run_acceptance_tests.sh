@@ -4,18 +4,18 @@
 
 echo 'Running acceptance tests...'
 
-tag=$CI_PROJECT_NAME-$CI_COMMIT_SHA
-echo "Building Docker image logs-app:$tag"
-docker build --build-arg RUNTIME_IMAGE=$GITLAB_DOCKER_PROXY/eclipse-temurin:24-jre . -q -t logs-app:$tag
-
-testNumber=0
-failedTests=0
-#tag="latest"
+#tag=$CI_PROJECT_NAME-$CI_COMMIT_SHA
 #echo "Building Docker image logs-app:$tag"
-#docker build --build-arg RUNTIME_IMAGE=eclipse-temurin:24-jre . -q -t logs-app:$tag
+#docker build --build-arg RUNTIME_IMAGE=$GITLAB_DOCKER_PROXY/eclipse-temurin:24-jre . -q -t logs-app:$tag
 #
 #testNumber=0
 #failedTests=0
+tag="latest"
+echo "Building Docker image logs-app:$tag"
+docker build --build-arg RUNTIME_IMAGE=eclipse-temurin:24-jre . -q -t logs-app:$tag
+
+testNumber=0
+failedTests=0
 
 function assertExitCode {
   RED='\033[0;31m'
@@ -57,8 +57,8 @@ function runTest {
  expected_exit_code="$3"
  echo "Test [№${testNumber}][$1]: $2; expected exit code: $expected_exit_code;"
  shift 3
- docker run --rm -v $(pwd)/scripts/data:/tmp/data logs-app:$tag "$@"
-# docker run --rm -v $(pwd)/scripts/data:/tmp/data logs-app:latest "$@"
+# docker run --rm -v $(pwd)/scripts/data:/tmp/data logs-app:$tag "$@"
+ docker run --rm -v $(pwd)/scripts/data:/tmp/data logs-app:latest "$@"
  exit_code=$?
  assertExitCode $expected_exit_code $exit_code
 

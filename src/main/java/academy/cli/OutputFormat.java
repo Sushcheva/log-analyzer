@@ -16,15 +16,10 @@ public enum OutputFormat {
     }
 
     public String getFileExtension() {
-        switch (this) {
-            case JSON:
-                return ".json";
-            case MARKDOWN:
-                return ".md";
-            case ADOC:
-                return ".ad";
-            default:
-                throw new IllegalStateException("Unknown format: " + this);
-        }
+        return switch (this) {
+            case JSON -> ".json";
+            case MARKDOWN -> ".md";
+            case ADOC -> ".ad";
+        };
     }
 }

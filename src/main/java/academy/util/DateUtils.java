@@ -9,7 +9,7 @@ public class DateUtils {
     private static final DateTimeFormatter ISO_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private static final DateTimeFormatter NGINX_FORMATTER =
-            DateTimeFormatter.ofPattern("dd/MMM/yyyy:HH:mm:ss Z", Locale.ENGLISH);
+            DateTimeFormatter.ofPattern("d/MMM/yyyy:HH:mm:ss Z", Locale.ENGLISH);
 
     public static LocalDateTime parseIsoDate(String dateString) {
         if (dateString == null || dateString.trim().isEmpty()) {

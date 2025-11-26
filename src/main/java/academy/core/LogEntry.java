@@ -32,20 +32,8 @@ public class LogEntry {
         this.httpUserAgent = httpUserAgent;
     }
 
-    public String getRemoteAddr() {
-        return remoteAddr;
-    }
-
-    public String getRemoteUser() {
-        return remoteUser;
-    }
-
     public LocalDateTime getTimeLocal() {
         return timeLocal;
-    }
-
-    public String getRequest() {
-        return request;
     }
 
     public int getStatus() {
@@ -54,14 +42,6 @@ public class LogEntry {
 
     public long getBodyBytesSent() {
         return bodyBytesSent;
-    }
-
-    public String getHttpReferer() {
-        return httpReferer;
-    }
-
-    public String getHttpUserAgent() {
-        return httpUserAgent;
     }
 
     public String getResource() {
@@ -84,18 +64,6 @@ public class LogEntry {
         String[] parts = request.split("\\s+");
         if (parts.length >= 3) {
             return parts[2];
-        }
-        return "";
-    }
-
-    public String getMethod() {
-        if (request == null || request.trim().isEmpty()) {
-            return "";
-        }
-
-        String[] parts = request.split("\\s+");
-        if (parts.length >= 1) {
-            return parts[0];
         }
         return "";
     }

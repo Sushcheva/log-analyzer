@@ -4,18 +4,13 @@ import academy.cli.AnalyzerConfig;
 import academy.core.LogEntry;
 import academy.util.DateUtils;
 import academy.util.StatisticsHelper;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class StatisticsCollector {
-    private final PercentileCalculator percentileCalculator;
-
-    public StatisticsCollector(PercentileCalculator percentileCalculator) {
-        this.percentileCalculator = percentileCalculator;
-    }
 
     public AnalysisResult collectStatistics(List<LogEntry> logEntries, AnalyzerConfig config) {
         List<LogEntry> filteredEntries = filterByDate(logEntries, config);
@@ -33,20 +28,20 @@ public class StatisticsCollector {
         List<String> uniqueProtocols = calculateUniqueProtocols(filteredEntries);
 
         return new AnalysisResult(
-                config.getFilePaths().stream()
+                config.filePaths().stream()
                         .map(raw -> {
                             if (raw.contains("://")) {
                                 int lastSlash = raw.lastIndexOf('/');
                                 return lastSlash != -1 ? raw.substring(lastSlash + 1) : raw;
                             } else {
                                 try {
-                                    return Paths.get(raw).getFileName().toString();
+                                    return Path.of(raw).getFileName().toString();
                                 } catch (Exception e) {
                                     return raw;
                                 }
                             }
                         })
-                        .toList(),
+                        .collect(Collectors.toList()),
                 totalRequests,
                 sizeStats,
                 resources,
@@ -56,27 +51,43 @@ public class StatisticsCollector {
     }
 
     private List<LogEntry> filterByDate(List<LogEntry> entries, AnalyzerConfig config) {
+        if (config.fromDate() == null && config.toDate() == null) {
+            return entries;
+        }
         return entries.stream()
-                .filter(entry -> DateUtils.isInRange(entry.getTimeLocal(), config.getFromDate(), config.getToDate()))
+                .filter(Objects::nonNull)
+                .filter(entry -> entry.getTimeLocal() != null)
+                .filter(entry -> DateUtils.isInRange(entry.getTimeLocal(), config.fromDate(), config.toDate()))
                 .collect(Collectors.toList());
     }
 
     private AnalysisResult.ResponseSizeStats calculateSizeStats(List<LogEntry> entries) {
-        var validSizes = entries.stream()
-                .map(LogEntry::getBodyBytesSent)
-                .filter(size -> size > 0)
-                .collect(Collectors.toList());
-
-        if (validSizes.isEmpty()) {
-            return new AnalysisResult.ResponseSizeStats(0, 0, 0);
+        if (entries.isEmpty()) {
+            return new AnalysisResult.ResponseSizeStats(0.0, 0.0, 0.0);
         }
 
-        long max = validSizes.stream().mapToLong(Long::longValue).max().orElse(0);
-        double avg = validSizes.stream().mapToLong(Long::longValue).average().orElse(0);
-        double p95 = percentileCalculator.calculateP95(entries);
+        double[] sizes =
+                entries.stream().mapToDouble(LogEntry::getBodyBytesSent).toArray();
+
+        double avg = Arrays.stream(sizes).average().orElse(0.0);
+        double max = Arrays.stream(sizes).max().orElse(0.0);
+        double p95 = calculatePercentile(sizes);
 
         return new AnalysisResult.ResponseSizeStats(
                 StatisticsHelper.round(avg), StatisticsHelper.round(max), StatisticsHelper.round(p95));
+    }
+
+    private double calculatePercentile(double[] values) {
+        if (values.length == 0) return 0.0;
+        if (values.length == 1) return values[0];
+
+        Arrays.sort(values);
+        double index = 95.0 / 100.0 * (values.length - 1);
+        int lower = (int) Math.floor(index);
+        int upper = (int) Math.ceil(index);
+
+        if (lower == upper) return values[lower];
+        return values[lower] + (values[upper] - values[lower]) * (index - lower);
     }
 
     private List<AnalysisResult.ResourceStats> calculateTopResources(List<LogEntry> entries) {
@@ -118,7 +129,7 @@ public class StatisticsCollector {
                 .map(entry -> {
                     LocalDate date = entry.getKey();
                     int count = entry.getValue().intValue();
-                    double percentage = totalRequests > 0 ? (count * 100.0) / totalRequests : 0;
+                    double percentage = totalRequests > 0 ? count * 100.0 / totalRequests : 0;
 
                     return new AnalysisResult.DateStats(
                             date.format(dateFormatter),
@@ -132,7 +143,7 @@ public class StatisticsCollector {
     private List<String> calculateUniqueProtocols(List<LogEntry> entries) {
         return entries.stream()
                 .map(LogEntry::getProtocol)
-                .filter(protocol -> !protocol.isEmpty())
+                .filter(protocol -> protocol != null && !protocol.isEmpty())
                 .distinct()
                 .sorted()
                 .collect(Collectors.toList());

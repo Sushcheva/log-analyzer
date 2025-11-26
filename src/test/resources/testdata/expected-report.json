@@ -4,9 +4,9 @@
     ],
     "totalRequestsCount" : 8,
     "responseSizeInBytes" : {
-        "average" : 673.5,
+        "average" : 505.13,
         "max" : 2048.0,
-        "p95" : 2048.0
+        "p95" : 1689.6
     },
     "resources" : [
         {

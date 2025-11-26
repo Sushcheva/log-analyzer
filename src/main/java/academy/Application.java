@@ -5,7 +5,6 @@ import academy.cli.OutputFormat;
 import academy.core.LogAnalyzerService;
 import academy.core.LogFileProcessor;
 import academy.output.*;
-import academy.stats.PercentileCalculator;
 import academy.stats.StatisticsCollector;
 import academy.util.DateUtils;
 import academy.util.LoggerWrapper;
@@ -132,8 +131,7 @@ public class Application implements Runnable {
 
     private LogAnalyzerService createLogAnalyzerService() {
         LogFileProcessor fileProcessor = new LogFileProcessor();
-        PercentileCalculator percentileCalculator = new PercentileCalculator();
-        StatisticsCollector statisticsCollector = new StatisticsCollector(percentileCalculator);
+        StatisticsCollector statisticsCollector = new StatisticsCollector();
 
         JsonFormatter jsonFormatter = new JsonFormatter();
         MarkdownFormatter markdownFormatter = new MarkdownFormatter();
