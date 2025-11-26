@@ -29,7 +29,7 @@ public class StatsCalculationTest {
     @Test
     @DisplayName("Точный расчёт статистики — сравнение с эталоном")
     void calculationAccuracyTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.json");
 
         int exitCode = commandLine.execute(
@@ -41,8 +41,7 @@ public class StatsCalculationTest {
         assertTrue(Files.exists(outputFile));
 
         assertEquals(
-                Files.readString(Path.of("src/test/resources/testdata/expected-report.json"))
-                        .trim(),
+                Files.readString(Path.of("/app/testdata/expected-report.json")).trim(),
                 Files.readString(outputFile).trim(),
                 "JSON должен совпадать по содержимому (игнорируя пробелы и переносы)");
     }
@@ -50,7 +49,7 @@ public class StatsCalculationTest {
     @Test
     @DisplayName("Фильтрация по датам — только записи за 2 января 2024")
     void dateFilteringCalculationTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/multi-date.log");
+        Path logFile = Path.of("/app/testdata/multi-date.log");
         Path outputFile = tempDir.resolve("filtered.json");
 
         int exitCode = commandLine.execute(

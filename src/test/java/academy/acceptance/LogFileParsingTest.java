@@ -29,7 +29,7 @@ public class LogFileParsingTest {
     @Test
     @DisplayName("Валидный локальный лог — полный отчёт")
     void localFileProcessingTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.json");
 
         int exitCode = commandLine.execute(
@@ -59,7 +59,7 @@ public class LogFileParsingTest {
     @Test
     @DisplayName("Фильтрация по датам — локальный лог")
     void localFileProcessingAndFilteringTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/multi-date.log");
+        Path logFile = Path.of("/app/testdata/multi-date.log");
         Path outputFile = tempDir.resolve("filtered.json");
 
         int exitCode = commandLine.execute(
@@ -78,7 +78,7 @@ public class LogFileParsingTest {
     @Test
     @DisplayName("Лог с битыми строками — парсятся только валидные")
     void damagedLocalFileProcessingTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/damaged.log");
+        Path logFile = Path.of("/app/testdata/damaged.log");
         Path outputFile = tempDir.resolve("report.json");
 
         int exitCode = commandLine.execute(
@@ -95,8 +95,8 @@ public class LogFileParsingTest {
     @Test
     @DisplayName("Несколько локальных логов")
     void multipleFilesProcessingTest() throws IOException {
-        Path logFile1 = Path.of("src/test/resources/testdata/access.log");
-        Path logFile2 = Path.of("src/test/resources/testdata/additional.log");
+        Path logFile1 = Path.of("/app/testdata/access.log");
+        Path logFile2 = Path.of("/app/testdata/additional.log");
         Path outputFile = tempDir.resolve("multi.json");
 
         int exitCode = commandLine.execute(

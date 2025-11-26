@@ -28,7 +28,7 @@ public class StatsReportTest {
     @Test
     @DisplayName("JSON — точное совпадение с эталоном")
     void jsonTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.json");
 
         int exitCode = commandLine.execute(
@@ -40,8 +40,7 @@ public class StatsReportTest {
         assertTrue(Files.exists(outputFile));
 
         assertEquals(
-                Files.readString(Path.of("src/test/resources/testdata/expected-report.json"))
-                        .trim(),
+                Files.readString(Path.of("/app/testdata/expected-report.json")).trim(),
                 Files.readString(outputFile).trim(),
                 "JSON должен совпадать по содержимому (игнорируя пробелы и переносы)");
     }
@@ -49,7 +48,7 @@ public class StatsReportTest {
     @Test
     @DisplayName("Markdown — точное совпадение с эталоном")
     void markdownTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.md");
 
         int exitCode = commandLine.execute(
@@ -61,15 +60,15 @@ public class StatsReportTest {
         assertTrue(Files.exists(outputFile));
 
         String actual = Files.readString(outputFile).trim();
-        String expected = Files.readString(Path.of("src/test/resources/testdata/expected-report.md"))
-                .trim();
+        String expected =
+                Files.readString(Path.of("/app/testdata/expected-report.md")).trim();
         assertEquals(expected, actual);
     }
 
     @Test
     @DisplayName("AsciiDoc — точное совпадение с эталоном")
     void adocTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.ad");
 
         int exitCode = commandLine.execute(
@@ -81,15 +80,15 @@ public class StatsReportTest {
         assertTrue(Files.exists(outputFile));
 
         String actual = Files.readString(outputFile).trim();
-        String expected = Files.readString(Path.of("src/test/resources/testdata/expected-report.ad"))
-                .trim();
+        String expected =
+                Files.readString(Path.of("/app/testdata/expected-report.ad")).trim();
         assertEquals(expected, actual);
     }
 
     @Test
     @DisplayName("Сравнение всех форматов — с правильными расширениями")
     void formatComparisonTest() {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path jsonFile = tempDir.resolve("report.json");
         Path mdFile = tempDir.resolve("report.md");
         Path adocFile = tempDir.resolve("report.ad");
@@ -113,7 +112,7 @@ public class StatsReportTest {
     @Test
     @DisplayName("Автоматическое добавление расширений — и проверка на несоответствие")
     void fileExtensionValidationTest() {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
 
         Path wrongJson = tempDir.resolve("report.md");
         int exit2 =

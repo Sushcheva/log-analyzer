@@ -7,4 +7,6 @@ USER nobody
 
 COPY target/hw3-logs-1.0.jar ./app.jar
 
+COPY src/test/resources/testdata ./testdata
+
 ENTRYPOINT ["java", "-jar", "app.jar"]

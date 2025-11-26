@@ -28,7 +28,7 @@ public class ApplicationTest {
     @Test
     @DisplayName("Базовая проверка — JSON-отчёт совпадает с эталоном")
     void happyPathTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.json");
 
         int exitCode = commandLine.execute(
@@ -40,8 +40,7 @@ public class ApplicationTest {
         assertTrue(Files.exists(outputFile));
 
         assertEquals(
-                Files.readString(Path.of("src/test/resources/testdata/expected-report.json"))
-                        .trim(),
+                Files.readString(Path.of("/app/testdata/expected-report.json")).trim(),
                 Files.readString(outputFile).trim(),
                 "JSON должен совпадать по содержимому (игнорируя пробелы и переносы)");
     }
@@ -49,7 +48,7 @@ public class ApplicationTest {
     @Test
     @DisplayName("Markdown — точное содержимое")
     void markdownFormatTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.md");
 
         int exitCode = commandLine.execute(
@@ -61,15 +60,15 @@ public class ApplicationTest {
         assertTrue(Files.exists(outputFile));
 
         String actual = Files.readString(outputFile).trim();
-        String expected = Files.readString(Path.of("src/test/resources/testdata/expected-report.md"))
-                .trim();
+        String expected =
+                Files.readString(Path.of("/app/testdata/expected-report.md")).trim();
         assertEquals(expected, actual);
     }
 
     @Test
     @DisplayName("AsciiDoc — точное содержимое")
     void asciiDocFormatTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputFile = tempDir.resolve("report.ad");
 
         int exitCode = commandLine.execute(
@@ -81,15 +80,15 @@ public class ApplicationTest {
         assertTrue(Files.exists(outputFile));
 
         String actual = Files.readString(outputFile).trim();
-        String expected = Files.readString(Path.of("src/test/resources/testdata/expected-report.ad"))
-                .trim();
+        String expected =
+                Files.readString(Path.of("/app/testdata/expected-report.ad")).trim();
         assertEquals(expected, actual);
     }
 
     @Test
     @DisplayName("Фильтрация по датам — корректный отчёт")
     void dateFilteringTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/multi-date.log");
+        Path logFile = Path.of("/app/testdata/multi-date.log");
         Path outputFile = tempDir.resolve("filtered.json");
 
         int exitCode = commandLine.execute(
@@ -108,8 +107,8 @@ public class ApplicationTest {
     @Test
     @DisplayName("Несколько файлов через запятую")
     void multipleFilesWithCommaTest() throws IOException {
-        Path logFile1 = Path.of("src/test/resources/testdata/access.log");
-        Path logFile2 = Path.of("src/test/resources/testdata/additional.log");
+        Path logFile1 = Path.of("/app/testdata/access.log");
+        Path logFile2 = Path.of("/app/testdata/additional.log");
         Path outputFile = tempDir.resolve("multi.json");
 
         int exitCode = commandLine.execute(
@@ -129,7 +128,7 @@ public class ApplicationTest {
     @Test
     @DisplayName("Создание директорий для выходного файла")
     void createOutputDirectoryTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/access.log");
+        Path logFile = Path.of("/app/testdata/access.log");
         Path outputDir = tempDir.resolve("nested/dir");
         Path outputFile = outputDir.resolve("report.json");
 
@@ -145,7 +144,7 @@ public class ApplicationTest {
     @Test
     @DisplayName("Файл с битыми строками — отчёт только по валидным")
     void fileWithErrorsTest() throws IOException {
-        Path logFile = Path.of("src/test/resources/testdata/damaged.log");
+        Path logFile = Path.of("/app/testdata/damaged.log");
         Path outputFile = tempDir.resolve("report.json");
 
         int exitCode = commandLine.execute(
