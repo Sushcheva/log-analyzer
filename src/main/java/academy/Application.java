@@ -4,14 +4,15 @@ import academy.cli.AnalyzerConfig;
 import academy.cli.OutputFormat;
 import academy.core.LogAnalyzerService;
 import academy.core.LogFileProcessor;
-import academy.output.*;
+import academy.output.FormatterFactory;
 import academy.stats.StatisticsCollector;
 import academy.util.DateUtils;
-import academy.util.LoggerWrapper;
 import academy.util.PathValidator;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -22,7 +23,7 @@ import picocli.CommandLine.Option;
         description = "NGINX log analyzer tool",
         mixinStandardHelpOptions = true)
 public class Application implements Runnable {
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(Application.class);
+    private static final Logger logger = LogManager.getLogger(Application.class);
 
     @Option(
             names = {"--path", "-p"},
@@ -48,6 +49,9 @@ public class Application implements Runnable {
 
     @Option(names = "--to", description = "End date in ISO8601 format")
     private String toDate;
+
+    private LocalDateTime parsedFromDate = null;
+    private LocalDateTime parsedToDate = null;
 
     public static void main(String[] args) {
         int exitCode = new CommandLine(new Application()).execute(args);
@@ -89,7 +93,7 @@ public class Application implements Runnable {
                 throw new IllegalArgumentException("--from cannot be empty or 'null'");
             }
             try {
-                DateUtils.parseIsoDate(from);
+                parsedFromDate = DateUtils.parseIsoDate(from);
             } catch (DateTimeParseException e) {
                 throw new IllegalArgumentException(
                         "Invalid --from date format: '" + fromDate + "'. Expected ISO format: 2025-01-01T00:00:00");
@@ -102,42 +106,26 @@ public class Application implements Runnable {
                 throw new IllegalArgumentException("--to cannot be empty or 'null'");
             }
             try {
-                DateUtils.parseIsoDate(to);
+                parsedToDate = DateUtils.parseIsoDate(to);
             } catch (DateTimeParseException e) {
                 throw new IllegalArgumentException("Invalid --to date format: '" + toDate + "'. Expected ISO format");
             }
         }
 
-        if (fromDate != null && toDate != null) {
-            String f = fromDate.trim();
-            String t = toDate.trim();
-            if (!f.isEmpty() && !t.isEmpty() && !"null".equalsIgnoreCase(f) && !"null".equalsIgnoreCase(t)) {
-                LocalDateTime from = DateUtils.parseIsoDate(f);
-                LocalDateTime to = DateUtils.parseIsoDate(t);
-                if (from.isAfter(to)) {
-                    throw new IllegalArgumentException("--from date must be before or equal to --to date");
-                }
-            }
+        if (parsedFromDate != null && parsedToDate != null) {
+            DateUtils.validateDateRange(parsedFromDate, parsedToDate);
         }
     }
 
     private AnalyzerConfig createConfig(List<String> filePaths, OutputFormat outputFormat) {
-        LocalDateTime from =
-                fromDate != null && !fromDate.trim().isEmpty() ? DateUtils.parseIsoDate(fromDate.trim()) : null;
-        LocalDateTime to = toDate != null && !toDate.trim().isEmpty() ? DateUtils.parseIsoDate(toDate.trim()) : null;
-
-        return new AnalyzerConfig(filePaths, outputFormat, outputPath, from, to);
+        return new AnalyzerConfig(filePaths, outputFormat, outputPath, parsedFromDate, parsedToDate);
     }
 
     private LogAnalyzerService createLogAnalyzerService() {
         LogFileProcessor fileProcessor = new LogFileProcessor();
         StatisticsCollector statisticsCollector = new StatisticsCollector();
+        FormatterFactory formatterFactory = new FormatterFactory();
 
-        JsonFormatter jsonFormatter = new JsonFormatter();
-        MarkdownFormatter markdownFormatter = new MarkdownFormatter();
-        AdocFormatter adocFormatter = new AdocFormatter();
-        ReportFormatter reportFormatter = new ReportFormatter(jsonFormatter, markdownFormatter, adocFormatter);
-
-        return new LogAnalyzerService(fileProcessor, statisticsCollector, reportFormatter);
+        return new LogAnalyzerService(fileProcessor, statisticsCollector, formatterFactory);
     }
 }

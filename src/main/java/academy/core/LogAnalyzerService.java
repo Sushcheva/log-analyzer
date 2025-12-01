@@ -1,27 +1,29 @@
 package academy.core;
 
 import academy.cli.AnalyzerConfig;
-import academy.output.ReportFormatter;
+import academy.output.Formatter;
+import academy.output.FormatterFactory;
 import academy.stats.AnalysisResult;
 import academy.stats.StatisticsCollector;
-import academy.util.LoggerWrapper;
 import java.util.List;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class LogAnalyzerService {
 
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(LogAnalyzerService.class);
+    private static final Logger logger = LogManager.getLogger(LogAnalyzerService.class);
 
     private final LogFileProcessor logFileProcessor;
     private final StatisticsCollector statisticsCollector;
-    private final ReportFormatter reportFormatter;
+    private final FormatterFactory formatterFactory;
 
     public LogAnalyzerService(
             LogFileProcessor logFileProcessor,
             StatisticsCollector statisticsCollector,
-            ReportFormatter reportFormatter) {
+            FormatterFactory formatterFactory) {
         this.logFileProcessor = logFileProcessor;
         this.statisticsCollector = statisticsCollector;
-        this.reportFormatter = reportFormatter;
+        this.formatterFactory = formatterFactory;
     }
 
     public void analyze(AnalyzerConfig config) {
@@ -37,11 +39,12 @@ public class LogAnalyzerService {
             }
 
             AnalysisResult analysisResult = statisticsCollector.collectStatistics(logEntries, config);
-            logger.info("Total parsed: " + logEntries.size());
 
-            reportFormatter.formatAndSave(analysisResult, config);
+            Formatter formatter = formatterFactory.createFormatter(config.outputFormat());
+            String formattedContent = formatter.format(analysisResult);
+            formatter.save(formattedContent, config.outputPath());
 
-            logger.info("Analysis completed successfully");
+            logger.info("Analysis completed successfully. Report saved to: {}", config.outputPath());
 
         } catch (Exception e) {
             logger.error("Analysis failed: {}", e.getMessage(), e);

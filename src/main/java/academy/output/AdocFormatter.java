@@ -1,14 +1,16 @@
 package academy.output;
 
 import academy.stats.AnalysisResult;
-import academy.util.LoggerWrapper;
 import java.util.Locale;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-public class AdocFormatter extends TextFormatter implements Formatter {
+public class AdocFormatter extends TextFormatter {
 
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(AdocFormatter.class);
+    private static final Logger logger = LogManager.getLogger(AdocFormatter.class);
 
-    protected LoggerWrapper getLogger() {
+    @Override
+    protected Logger getLogger() {
         return logger;
     }
 
@@ -18,34 +20,39 @@ public class AdocFormatter extends TextFormatter implements Formatter {
     }
 
     @Override
-    public void save(String content, String outputPath) {
-        saveToFile(content, outputPath, "AsciiDoc");
-    }
-
-    @Override
     protected void appendHeader(StringBuilder sb) {
         sb.append("= Анализ логов NGINX\n");
         sb.append(":toc:\n:toclevels: 2\n:numbered:\n\n");
-        sb.append("[#overview]\n== Обзор\n\n_Отчет сгенерирован автоматически анализатором логов_\n\n");
+        sb.append("[#overview]\n== Обзор\n\n");
+        sb.append("_Отчет сгенерирован автоматически анализатором логов_\n\n");
     }
 
     @Override
     protected void appendGeneralInfo(StringBuilder sb, AnalysisResult result) {
         sb.append("[#general]\n== Общая информация\n\n");
         sb.append("[cols=\"1,2\"]\n|===\n| Метрика | Значение\n\n");
-        sb.append("| Файл(-ы)\n| `").append(String.join("`, `", result.files())).append("`\n\n");
-        sb.append("| Общее количество запросов\n| ")
-                .append(formatNumber(result.totalRequestsCount()))
-                .append("\n\n");
-        sb.append("| Средний размер ответа\n| ")
+
+        sb.append("| Файл(-ы)\n");
+        sb.append("| `").append(String.join("`, `", result.files())).append("`\n\n");
+
+        sb.append("| Общее количество запросов\n");
+        sb.append("| ").append(formatNumber(result.totalRequestsCount())).append("\n\n");
+
+        sb.append("| Средний размер ответа\n");
+        sb.append("| ")
                 .append(String.format("%.2f", result.responseSizeInBytes().average()))
                 .append("b\n\n");
-        sb.append("| Максимальный размер ответа\n| ")
+
+        sb.append("| Максимальный размер ответа\n");
+        sb.append("| ")
                 .append(formatNumber((long) result.responseSizeInBytes().max()))
                 .append("b\n\n");
-        sb.append("| 95-й перцентиль размера ответа\n| ")
-                .append(String.format("%.1f", result.responseSizeInBytes().p95()))
+
+        sb.append("| 95-й перцентиль размера ответа\n");
+        sb.append("| ")
+                .append(String.format("%.2f", result.responseSizeInBytes().p95()))
                 .append("b\n");
+
         sb.append("|===\n\n");
     }
 
@@ -76,22 +83,7 @@ public class AdocFormatter extends TextFormatter implements Formatter {
         sb.append("|===\n\n");
     }
 
-    @Override
-    protected void appendSizeStats(StringBuilder sb, AnalysisResult result) {
-        sb.append("[#size-stats]\n== Статистика размеров ответов\n\n");
-        sb.append("[cols=\"1,1\"]\n|===\n| Показатель | Значение\n\n");
-        sb.append("| Средний размер\n| ")
-                .append(String.format("%.2f", result.responseSizeInBytes().average()))
-                .append("b\n\n");
-        sb.append("| Максимальный размер\n| ")
-                .append(formatNumber((long) result.responseSizeInBytes().max()))
-                .append("b\n\n");
-        sb.append("| 95-й перцентиль\n| ")
-                .append(String.format("%.1f", result.responseSizeInBytes().p95()))
-                .append("b\n");
-        sb.append("|===\n\n");
-    }
-
+    //
     @Override
     protected void appendRequestsPerDate(StringBuilder sb, AnalysisResult result) {
         if (result.requestsPerDate() == null || result.requestsPerDate().isEmpty()) return;

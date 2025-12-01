@@ -1,13 +1,16 @@
 package academy.core;
 
 import academy.util.DateUtils;
-import academy.util.LoggerWrapper;
 import java.time.LocalDateTime;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class LogEntryParser {
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(LogEntryParser.class);
+    private static final Logger logger = LogManager.getLogger(LogEntryParser.class);
 
     private static final int GROUP_REMOTE_ADDR = 1;
     private static final int GROUP_REMOTE_USER = 2;
@@ -41,10 +44,21 @@ public class LogEntryParser {
     }
 
     private LogEntry buildLogEntry(Matcher matcher) {
+        String timeLocalStr = matcher.group(GROUP_TIME_LOCAL);
+
+        LocalDateTime timeLocal = DateUtils.tryParseNginxDate(timeLocalStr).orElseGet(() -> {
+            logger.warn("Could not parse NGINX date, trying flexible parser: {}", timeLocalStr);
+            return DateUtils.parseFlexibly(timeLocalStr);
+        });
+
+        if (timeLocal == null) {
+            throw new IllegalArgumentException("Invalid date format: " + timeLocalStr);
+        }
+
         return new LogEntry(
                 matcher.group(GROUP_REMOTE_ADDR),
                 "-".equals(matcher.group(GROUP_REMOTE_USER)) ? null : matcher.group(GROUP_REMOTE_USER),
-                parseNginxTime(matcher.group(GROUP_TIME_LOCAL)),
+                timeLocal,
                 matcher.group(GROUP_REQUEST),
                 Integer.parseInt(matcher.group(GROUP_STATUS)),
                 parseBodyBytesSent(matcher.group(GROUP_BODY_BYTES)),
@@ -56,18 +70,30 @@ public class LogEntryParser {
         if (bytesSentStr == null || bytesSentStr.isBlank()) {
             return 0L;
         }
-        String cleaned = bytesSentStr.trim(); // берём первое слово
+
+        String cleaned = bytesSentStr.trim();
         if ("-".equals(cleaned)) {
             return 0L;
         }
-        try {
-            return Long.parseLong(cleaned);
-        } catch (NumberFormatException e) {
-            return 0L;
+        if (StringUtils.isNumeric(cleaned)) {
+            try {
+                return Long.parseLong(cleaned);
+            } catch (NumberFormatException e) {
+                logger.warn("Number too large for long: {}", cleaned);
+                return 0L;
+            }
         }
-    }
 
-    private LocalDateTime parseNginxTime(String timeString) {
-        return DateUtils.parseNginxDate(timeString);
+        if (NumberUtils.isCreatable(cleaned)) {
+            try {
+                return NumberUtils.createLong(cleaned);
+            } catch (NumberFormatException e) {
+                logger.warn("Invalid number format: {}", cleaned);
+                return 0L;
+            }
+        }
+
+        logger.warn("Invalid body bytes value: '{}'", bytesSentStr);
+        return 0L;
     }
 }

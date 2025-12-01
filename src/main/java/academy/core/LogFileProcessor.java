@@ -1,7 +1,6 @@
 package academy.core;
 
 import academy.util.HttpClientManager;
-import academy.util.LoggerWrapper;
 import academy.util.ResourceManager;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -9,9 +8,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class LogFileProcessor {
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(LogFileProcessor.class);
+    private static final Logger logger = LogManager.getLogger(LogFileProcessor.class);
     private final LogEntryParser logEntryParser;
 
     public LogFileProcessor() {
@@ -67,8 +68,6 @@ public class LogFileProcessor {
 
         try (Stream<String> lines = httpClient.downloadFileAsStream(url)) {
             lines.forEach(line -> processLogLine(line, entries));
-        } catch (IllegalArgumentException e) {
-            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Failed to process remote file: " + url, e);
         }

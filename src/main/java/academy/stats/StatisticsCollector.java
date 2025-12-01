@@ -11,6 +11,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class StatisticsCollector {
+    public static final int TOPREQUESTS = 10;
 
     public AnalysisResult collectStatistics(List<LogEntry> logEntries, AnalyzerConfig config) {
         List<LogEntry> filteredEntries = filterByDate(logEntries, config);
@@ -96,7 +97,7 @@ public class StatisticsCollector {
 
         return resourceCounts.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                .limit(10)
+                .limit(TOPREQUESTS)
                 .map(entry -> new AnalysisResult.ResourceStats(
                         entry.getKey(), entry.getValue().intValue()))
                 .collect(Collectors.toList());

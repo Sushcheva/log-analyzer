@@ -1,7 +1,6 @@
 package academy.output;
 
 import academy.stats.AnalysisResult;
-import academy.util.LoggerWrapper;
 import com.fasterxml.jackson.core.util.DefaultIndenter;
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,10 +9,12 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class JsonFormatter implements Formatter {
 
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(JsonFormatter.class);
+    private static final Logger logger = LogManager.getLogger(JsonFormatter.class);
     private static final ObjectMapper OBJECT_MAPPER = createObjectMapper();
 
     private static ObjectMapper createObjectMapper() {
@@ -57,6 +58,7 @@ public class JsonFormatter implements Formatter {
             if (parentDir != null) {
                 Files.createDirectories(parentDir);
             }
+
             Files.writeString(path, content);
             logger.debug("JSON report saved to: {}", outputPath);
         } catch (IOException e) {

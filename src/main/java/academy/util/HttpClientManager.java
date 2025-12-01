@@ -1,11 +1,12 @@
 package academy.util;
 
+import static org.apache.hc.core5.io.Closer.closeQuietly;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.UncheckedIOException;
 import java.util.stream.Stream;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -13,9 +14,11 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class HttpClientManager implements AutoCloseable {
-    private static final LoggerWrapper logger = LoggerWrapper.getLogger(HttpClientManager.class);
+    private static final Logger logger = LogManager.getLogger(HttpClientManager.class);
     private final CloseableHttpClient httpClient;
 
     public HttpClientManager() {
@@ -41,35 +44,55 @@ public class HttpClientManager implements AutoCloseable {
     }
 
     public Stream<String> downloadFileAsStream(String url) {
-        List<String> lines = new ArrayList<>();
+        CloseableHttpResponse response = null;
 
-        try (CloseableHttpResponse response = httpClient.execute(new HttpGet(url))) {
+        try {
+            response = httpClient.execute(new HttpGet(url));
             int statusCode = response.getCode();
 
             if (statusCode == HttpStatus.SC_NOT_FOUND) {
-                EntityUtils.consume(response.getEntity());
+                EntityUtils.consumeQuietly(response.getEntity());
+                closeQuietly(response);
                 throw new IllegalArgumentException("Remote file not found (404): " + url);
             }
             if (statusCode != HttpStatus.SC_OK) {
-                EntityUtils.consume(response.getEntity());
+                EntityUtils.consumeQuietly(response.getEntity());
+                closeQuietly(response);
                 throw new IllegalArgumentException("Failed to download file. HTTP status: " + statusCode + " - " + url);
             }
 
-            // Читаем все строки в память и закрываем ресурсы автоматически
-            try (InputStream inputStream = response.getEntity().getContent();
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
+            InputStream inputStream = response.getEntity().getContent();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
 
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    lines.add(line);
-                }
-            }
+            return createAutoClosingStream(reader, inputStream, response, url);
 
         } catch (IOException e) {
+            closeQuietly(response);
             throw new IllegalArgumentException("Failed to download remote file: " + url + " — " + e.getMessage());
         }
+    }
 
-        return lines.stream();
+    private Stream<String> createAutoClosingStream(
+            BufferedReader reader, InputStream inputStream, CloseableHttpResponse response, String url) {
+        Stream<String> stream = Stream.generate(() -> {
+                    try {
+                        return reader.readLine();
+                    } catch (IOException e) {
+                        throw new UncheckedIOException("Error reading remote file: " + url, e);
+                    }
+                })
+                .takeWhile(line -> line != null);
+
+        return stream.onClose(() -> {
+            try {
+                reader.close();
+                inputStream.close();
+                EntityUtils.consumeQuietly(response.getEntity());
+                response.close();
+            } catch (IOException e) {
+                logger.warn("Error closing HTTP resources: {}", e.getMessage());
+            }
+        });
     }
 
     @Override
